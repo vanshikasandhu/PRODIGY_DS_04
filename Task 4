@@ -1,49 +1,57 @@
-# Import necessary libraries
+# Step 1: Import libraries
 import pandas as pd
-from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import LabelEncoder
-from sklearn.tree import DecisionTreeClassifier
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
 import matplotlib.pyplot as plt
-from sklearn.tree import plot_tree
+import seaborn as sns
+from wordcloud import WordCloud
+from textblob import TextBlob
 
-# Load the dataset
-# Make sure 'bank.csv' is in the same directory as this script
-df = pd.read_csv('bank.csv', sep=';')
+# Step 2: Load a sample social media dataset
+# (If you're using your own dataset, replace this path)
+df = pd.read_csv("twitter_sample_data.csv")  # Assumes 'text' column exists
 
-# Display the first few rows of the dataset
-print("First 5 rows of the dataset:")
-print(df.head())
+# Step 3: Basic preprocessing
+df.dropna(subset=['text'], inplace=True)  # Remove missing tweets
 
-# Encode categorical features using LabelEncoder
-le = LabelEncoder()
-for column in df.columns:
-    if df[column].dtype == 'object':
-        df[column] = le.fit_transform(df[column])
+# Step 4: Sentiment analysis using TextBlob
+def get_sentiment(text):
+    analysis = TextBlob(text)
+    if analysis.sentiment.polarity > 0:
+        return 'Positive'
+    elif analysis.sentiment.polarity < 0:
+        return 'Negative'
+    else:
+        return 'Neutral'
 
-# Separate features (X) and target variable (y)
-X = df.drop('y', axis=1)  # Independent variables
-y = df['y']               # Dependent variable (target)
+df['Sentiment'] = df['text'].apply(get_sentiment)
 
-# Split the dataset into training and test sets (80% train, 20% test)
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+# Step 5: Count and display sentiment distribution
+sentiment_counts = df['Sentiment'].value_counts()
+print("Sentiment Distribution:")
+print(sentiment_counts)
 
-# Initialize and train the Decision Tree Classifier
-model = DecisionTreeClassifier(random_state=42)
-model.fit(X_train, y_train)
+# Step 6: Visualization - Sentiment Pie Chart
+plt.figure(figsize=(6,6))
+sentiment_counts.plot.pie(autopct='%1.1f%%', colors=['lightgreen', 'lightcoral', 'lightblue'])
+plt.title('Sentiment Distribution')
+plt.ylabel('')
+plt.show()
 
-# Make predictions on the test data
-y_pred = model.predict(X_test)
+# Step 7: WordCloud for positive and negative tweets
+positive_text = " ".join(df[df['Sentiment'] == 'Positive']['text'])
+negative_text = " ".join(df[df['Sentiment'] == 'Negative']['text'])
 
-# Evaluate the model
-print("Accuracy Score:", accuracy_score(y_test, y_pred))
-print("\nClassification Report:")
-print(classification_report(y_test, y_pred))
-print("\nConfusion Matrix:")
-print(confusion_matrix(y_test, y_pred))
+# Positive WordCloud
+wordcloud_pos = WordCloud(width=800, height=400, background_color='white').generate(positive_text)
+plt.figure(figsize=(10, 5))
+plt.imshow(wordcloud_pos, interpolation='bilinear')
+plt.axis('off')
+plt.title("Positive Tweets WordCloud")
+plt.show()
 
-# Plot the decision tree
-plt.figure(figsize=(20, 10))
-plot_tree(model, feature_names=X.columns, class_names=['No', 'Yes'], filled=True)
-plt.title("Decision Tree Visualization")
+# Negative WordCloud
+wordcloud_neg = WordCloud(width=800, height=400, background_color='white').generate(negative_text)
+plt.figure(figsize=(10, 5))
+plt.imshow(wordcloud_neg, interpolation='bilinear')
+plt.axis('off')
+plt.title("Negative Tweets WordCloud")
 plt.show()
